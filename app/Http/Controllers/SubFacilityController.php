@@ -44,6 +44,21 @@ class SubFacilityController extends Controller
         return response()->json(['id' => $id, 'name' => $name, 'workplaces_count' => 0], 201);
     }
 
+    /** Alt tesisin adını değiştirir (işyerlerindeki alt tesis adı buradan okunur, birlikte değişir). */
+    public function update(Request $request, Location $location, int $subFacility): JsonResponse
+    {
+        abort_unless(DB::table('sub_facilities')->where('id', $subFacility)->where('location_id', $location->id)->exists(), 404);
+        $name = trim($request->validate(['name' => ['required', 'string', 'max:255']])['name']);
+        $taken = DB::table('sub_facilities')->where('location_id', $location->id)->where('id', '!=', $subFacility)->get(['name'])
+            ->contains(fn ($row) => mb_strtolower($row->name, 'UTF-8') === mb_strtolower($name, 'UTF-8'));
+        if ($taken) {
+            throw ValidationException::withMessages(['name' => "Bu lokasyonda \"{$name}\" adlı alt tesis zaten var."]);
+        }
+        DB::table('sub_facilities')->where('id', $subFacility)->where('location_id', $location->id)->update(['name' => $name, 'updated_at' => now()]);
+
+        return response()->json(['id' => $subFacility, 'name' => $name]);
+    }
+
     public function destroy(Location $location, int $subFacility): JsonResponse
     {
         abort_unless(DB::table('sub_facilities')->where('id', $subFacility)->where('location_id', $location->id)->exists(), 404);

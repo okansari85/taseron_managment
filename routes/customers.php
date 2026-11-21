@@ -74,6 +74,7 @@ Route::prefix('api')
         Route::delete('customers/{customer}/firms/{businessEntity}', [\App\Http\Controllers\CustomerCompanyController::class, 'destroy']);
         Route::get('locations/{location}/sub-facilities', [\App\Http\Controllers\SubFacilityController::class, 'index']);
         Route::post('locations/{location}/sub-facilities', [\App\Http\Controllers\SubFacilityController::class, 'store']);
+        Route::patch('locations/{location}/sub-facilities/{subFacility}', [\App\Http\Controllers\SubFacilityController::class, 'update'])->whereNumber('subFacility');
         Route::delete('locations/{location}/sub-facilities/{subFacility}', [\App\Http\Controllers\SubFacilityController::class, 'destroy'])->whereNumber('subFacility');
 
         Route::get('customers/{customer}/locations/{location}/companies', [CustomerLocationCompanyController::class, 'index']);

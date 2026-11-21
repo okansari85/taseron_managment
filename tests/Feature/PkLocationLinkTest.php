@@ -252,6 +252,11 @@ class PkLocationLinkTest extends TestCase
         DB::table('location_business_entities')->insert(['location_id' => $location, 'business_entity_id' => $firm, 'customer_id' => $a, 'sub_facility_id' => $hangar]);
         $this->api()->deleteJson("/api/locations/{$location}/sub-facilities/{$hangar}")->assertUnprocessable();
         $this->api()->getJson("/api/locations/{$location}/sub-facilities")->assertOk()->assertJsonPath('0.workplaces_count', 1);
+        // Alt tesis adı değişir; aynı lokasyondaki başka alt tesisin adı verilemez.
+        $this->api()->patchJson("/api/locations/{$location}/sub-facilities/{$hangar}", ['name' => 'Hangar A'])->assertOk()->assertJsonPath('name', 'Hangar A');
+        $this->api()->postJson("/api/locations/{$location}/sub-facilities", ['name' => 'Depo'])->assertCreated();
+        $this->api()->patchJson("/api/locations/{$location}/sub-facilities/{$hangar}", ['name' => 'depo'])->assertUnprocessable();
+        $this->api()->patchJson("/api/locations/{$location}/sub-facilities/{$hangar}", ['name' => 'hangar a'])->assertOk();
 
         // İşyeri olan firma ana firmadan çıkarılmaz; işyeri olan lokasyonun bağı kaldırılmaz.
         $this->api()->deleteJson("/api/customers/{$a}/firms/{$firm}")->assertUnprocessable();
@@ -260,6 +265,7 @@ class PkLocationLinkTest extends TestCase
         // Başka lokasyonun alt tesisi bu lokasyondan silinemez.
         $other = DB::table('locations')->insertGetId(['tenant_id' => $this->tenantId, 'name' => 'Depo']);
         $this->api()->deleteJson("/api/locations/{$other}/sub-facilities/{$hangar}")->assertNotFound();
+        $this->api()->patchJson("/api/locations/{$other}/sub-facilities/{$hangar}", ['name' => 'X'])->assertNotFound();
     }
 
     public function test_additional_workplace_owner_and_sub_facility(): void
