@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * pktakip Ayarlar → Yapay zeka: rapor okuyan varsayılan yapay zeka istemcisi, modeller ve API anahtarları.
- * Şimdilik tüm uzmanlara açık; ileride yalnızca süper admin. Anahtarlar tarayıcıya hiç gönderilmez (son 4 karakter).
+ * Yalnız süper admin (routes/api.php). Anahtarlar tarayıcıya hiç gönderilmez (son 4 karakter).
  */
 class PkAiSettingsController extends Controller
 {

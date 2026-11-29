@@ -67,6 +67,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('users/{user}/impersonate', [UserAuthorizationController::class, 'impersonate']);
         Route::apiResource('tenants', TenantController::class);
         Route::post('tenant-onboarding', [TenantOnboardingController::class, 'store']);
+        // Yapay zeka ayarı (rapor okuyan istemci, modeller, API anahtarları): bütün uygulama için tek, yalnız süper admin.
+        Route::get('pk-ai-settings', [\App\Http\Controllers\PkAiSettingsController::class, 'show']);
+        Route::patch('pk-ai-settings', [\App\Http\Controllers\PkAiSettingsController::class, 'update']);
     });
     Route::middleware(['tenant', 'workspace-context'])->group(function () {
         Route::middleware('web-role:super-admin')->group(function () {

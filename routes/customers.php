@@ -32,7 +32,6 @@ use App\Http\Controllers\PkReportAnalysisHistoryController;
 use App\Http\Controllers\PkReportAnalysisTestController;
 use App\Http\Controllers\PkShortPromptTestController;
 use App\Http\Controllers\PeriodicEquipmentSpecRequestController;
-use App\Http\Controllers\PkAiSettingsController;
 use App\Http\Controllers\PkBillingController;
 use App\Http\Middleware\EnsurePkWorkplaceLimit;
 use App\Http\Middleware\EnsurePkReadCredits;
@@ -206,9 +205,6 @@ Route::prefix('api')
         Route::post('pk-equipment/{pkEquipment}/report-analysis/{analysisId}', [PkEquipmentController::class, 'rebindAnalysis']);
         Route::post('pk-equipment/{pkEquipment}/properties', [PkEquipmentController::class, 'correctProperty']);
         Route::delete('pk-equipment/{pkEquipment}/properties/{key}', [PkEquipmentController::class, 'removeProperty']);
-        // Ayarlar → Yapay zeka: rapor okuyan istemci, modeller, API anahtarları (şimdilik tüm uzmanlar; ileride süper admin).
-        Route::get('pk-ai-settings', [PkAiSettingsController::class, 'show']);
-        Route::patch('pk-ai-settings', [PkAiSettingsController::class, 'update']);
         Route::get('pk-catalog-requests', [PeriodicEquipmentSpecRequestController::class, 'index']);
         Route::post('pk-catalog-requests/{specRequest}/approve', [PeriodicEquipmentSpecRequestController::class, 'approve']);
         Route::post('pk-catalog-requests/{specRequest}/reject', [PeriodicEquipmentSpecRequestController::class, 'reject']);
