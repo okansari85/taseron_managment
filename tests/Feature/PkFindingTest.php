@@ -344,6 +344,32 @@ class PkFindingTest extends TestCase
         Mail::assertSent(PkFindingReminderMail::class, 3);
     }
 
+    public function test_lokasyon_basina_kapanmamis_bulgu_tek_sorguda_sayilir(): void
+    {
+        $merkez = (int) DB::table('pk_equipment')->where('id', $this->equipmentId)->value('location_id');
+        $depo = DB::table('locations')->insertGetId(['tenant_id' => $this->tenantId, 'name' => 'Depo', 'is_active' => true]);
+        $row = fn (int $tenant, int $location, string $status, ?int $workplace = null) => PkFinding::withoutGlobalScopes()->create([
+            'tenant_id' => $tenant, 'location_id' => $location, 'location_business_entity_id' => $workplace, 'pk_equipment_id' => $this->equipmentId,
+            'text' => 'Bulgu', 'text_key' => uniqid(), 'status' => $status, 'last_seen_date' => '2026-12-01',
+        ]);
+        $row($this->tenantId, $merkez, 'acik');
+        $row($this->tenantId, $merkez, 'devam');
+        $row($this->tenantId, $merkez, 'tekrar_kontrol', 5);
+        $row($this->tenantId, $merkez, 'kapandi');
+        $row($this->tenantId, $depo, 'acik', 6);
+        $row($this->tenantId + 1, $depo, 'acik');
+
+        app(\App\Domain\Tenancy\TenantContext::class)->set(\App\Models\Tenant::query()->findOrFail($this->tenantId));
+        $service = app(\App\Services\PkFindingService::class);
+        DB::enableQueryLog();
+        $counts = $service->openCountsByLocation(['location_ids' => [$merkez, $depo]]);
+        $this->assertCount(1, DB::getQueryLog());
+        // Kapalı sayılmaz, başka hesabın bulgusu sayılmaz.
+        $this->assertSame([$merkez => 3, $depo => 1], $counts->sortKeys()->all());
+        // İşyeri seçiliyse başka işyerinin bulgusu düşer, lokasyon geneli kalır.
+        $this->assertSame([$merkez => 2], $service->openCountsByLocation(['location_ids' => [$merkez, $depo], 'workplace_id' => 7])->all());
+    }
+
     public function test_aktarma_yalniz_en_son_raporlari_alir_ve_tekrar_calistirmak_guvenli(): void
     {
         // Gözlemciyi atlayan eski kayıtlar (Bulgu Takip'ten önce).

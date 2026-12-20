@@ -30,7 +30,8 @@ class PkDashboardService
 
     public function __construct(
         private PkEquipmentService $equipment,
-        private PkInstallationService $installations
+        private PkInstallationService $installations,
+        private PkFindingService $findings
     ) {
     }
 
@@ -39,6 +40,8 @@ class PkDashboardService
         $all = $this->equipmentOf($locationIds, $workplaceId);
         $active = $all->where('is_active', true)->values();
         $locations = Location::query()->whereIn('id', $locationIds)->pluck('name', 'id');
+        // Lokasyon kıyaslaması: lokasyon başına kapanmamış bulgu, tek sorguda.
+        $openFindings = $locationIds ? $this->findings->openCountsByLocation(['location_ids' => $locationIds, 'workplace_id' => $workplaceId]) : collect();
 
         return [
             'totals' => [
@@ -65,7 +68,7 @@ class PkDashboardService
                 ->map(fn ($row) => $row + $this->detail($other->filter(fn ($item) => ($item['category']['slug'] ?? 'diger') === $row['slug']), 'type'))->values(),
             'fire_types' => $this->types($fire = $active->filter(fn ($item) => $this->isFire($item)))
                 ->map(fn ($row) => $row + $this->detail($fire->filter(fn ($item) => ($item['type']['id'] ?? null) === $row['type_id']), 'location'))->values(),
-            'locations' => $this->locations($active, $locations),
+            'locations' => $this->locations($active, $locations)->map(fn (array $row) => $row + ['open_findings' => $openFindings[$row['location_id']] ?? 0])->values(),
             'installations' => $this->installations->list(['location_ids' => $locationIds, 'workplace_id' => $workplaceId])
                 ->map(fn (array $item) => $item + ['location_name' => $item['location']['name'] ?? null])->values(),
             'bulk_reports' => $this->latestBulkReports($locationIds, $workplaceId, $locations),

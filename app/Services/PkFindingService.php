@@ -72,6 +72,14 @@ class PkFindingService
         return $this->scoped($filters)->where('status', '!=', 'kapandi')->count();
     }
 
+    // Genel Bakış lokasyon kıyaslaması: lokasyon başına kapanmamış bulgu sayısı, tek sorguda (location_id => sayı).
+    public function openCountsByLocation(array $filters): Collection
+    {
+        return $this->scoped($filters)->where('status', '!=', 'kapandi')
+            ->selectRaw('location_id, count(*) as aggregate')->groupBy('location_id')
+            ->pluck('aggregate', 'location_id')->map(fn ($count) => (int) $count);
+    }
+
     // Üstteki lokasyon / firma seçimi: location_ids (Genel Bakış'taki gibi seçimdeki lokasyonlar) ya da location_id; işyeri
     // seçiliyse lokasyon geneli (işyerine bağlı olmayan) bulgular da gelir.
     private function scoped(array $filters)
