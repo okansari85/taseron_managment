@@ -232,6 +232,19 @@ class PkFindingTest extends TestCase
             ->assertJsonPath('counts.acik', 2)->assertJsonPath('counts.kapandi', 1)->assertJsonPath('total', 3)
             ->assertJsonPath('data.0.subject.name', 'Yangın Tüpü')->assertJsonPath('data.0.subject.code', 'YT-01');
         $this->api()->getJson('/api/pk-findings/count')->assertOk()->assertJsonPath('open', 2);
+
+        // Durum sayıları ayrı: Devam ediyor Açık'a katılmaz, Açık süzgeci de yalnız açıkları getirir; sayaç (kapanmamış) ikisini de sayar.
+        $third = $this->findings()->last();
+        $this->api()->patchJson("/api/pk-findings/{$third->id}", ['status' => 'devam'])->assertOk()->assertJsonPath('status', 'devam');
+        $this->api()->getJson('/api/pk-findings')->assertOk()
+            ->assertJsonPath('counts.acik', 1)->assertJsonPath('counts.devam', 1)->assertJsonPath('counts.kapandi', 1);
+        $this->api()->getJson('/api/pk-findings?status=acik')->assertOk()->assertJsonPath('total', 1);
+        $this->api()->getJson('/api/pk-findings?status=devam')->assertOk()->assertJsonPath('total', 1);
+        $this->api()->getJson('/api/pk-findings/count')->assertOk()->assertJsonPath('open', 2);
+        // Sayaçta işyeri seçimi: başka işyerinin bulgusu sayılmaz, lokasyon geneli sayılır.
+        PkFinding::withoutGlobalScopes()->whereKey($third->id)->update(['location_business_entity_id' => 5]);
+        $this->api()->getJson('/api/pk-findings/count?workplace_id=6')->assertOk()->assertJsonPath('open', 1);
+        $this->api()->getJson('/api/pk-findings/count?workplace_id=5')->assertOk()->assertJsonPath('open', 2);
         $this->assertNotNull($first);
     }
 

@@ -38,6 +38,7 @@ class PkFindingController extends Controller
         return response()->json(['open' => $this->service->openCount($request->validate([
                 'location_ids' => ['nullable', 'array', 'max:500'],
                 'location_ids.*' => ['integer'],
+                'workplace_id' => ['nullable', 'integer'],
             ]))]);
     }
 

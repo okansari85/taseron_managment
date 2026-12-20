@@ -36,7 +36,9 @@ class PkFindingService
 
         $open = fn ($q) => $q->where('status', '!=', 'kapandi');
         $counts = [
-            'acik' => $scoped()->whereIn('status', ['acik', 'devam'])->count(),
+            // Her durumun sayısı ayrı: haplar listeyi o duruma süzer, sayı da yalnız o durumu sayar.
+            'acik' => $scoped()->where('status', 'acik')->count(),
+            'devam' => $scoped()->where('status', 'devam')->count(),
             'tekrar_kontrol' => $scoped()->where('status', 'tekrar_kontrol')->count(),
             'kapandi' => $scoped()->where('status', 'kapandi')->count(),
             'suresi_gecen' => $scoped()->tap($open)->where('due_date', '<', $today)->count(),
