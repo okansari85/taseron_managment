@@ -9,6 +9,7 @@ use App\Models\PeriodicEquipmentSpecRequest;
 use App\Models\PeriodicEquipmentType;
 use App\Models\PkEquipment;
 use App\Models\PkEquipmentPropertyValue;
+use App\Models\PkFinding;
 use App\Models\PkInspection;
 use App\Models\PkInstallation;
 use App\Models\User;
@@ -80,6 +81,12 @@ class PkEquipmentService
                 ->orderByDesc('control_date')->orderByDesc('id')
                 ->get()
                 ->map(fn (PkInspection $inspection) => $this->presentInspection($inspection, $equipment))
+                ->values(),
+            // 3B görünüm: kapanmamış bulgular (Bulgu Takip'teki gibi kapandi dışı) ve işaretlendikleri parçalar. Kolon seçilmiyor:
+            // parts migration'ı çalışmadan kod yayına girerse uç bozulmasın, parts boş gelsin.
+            'open_findings' => PkFinding::query()->where('pk_equipment_id', $equipment->id)->where('status', '!=', 'kapandi')
+                ->orderBy('id')->get()
+                ->map(fn (PkFinding $finding) => ['id' => $finding->id, 'text' => $finding->text, 'parts' => $finding->parts ?? [], 'status' => $finding->status])
                 ->values(),
         ];
     }
@@ -675,7 +682,7 @@ class PkEquipmentService
             // APP_URL yerine isteğin kendi adresi: backend farklı port/alan adında çalışabiliyor.
             'photo_url' => $equipment->photo_path ? request()->getSchemeAndHttpHost() . '/storage/' . $equipment->photo_path : null,
             'variant' => $equipment->variant,
-            'type' => $equipment->type ? ['id' => $equipment->type->id, 'name' => $equipment->type->name, 'default_period_months' => $equipment->type->default_period_months, 'variants' => $equipment->type->variants ?? [], 'variant_label' => $equipment->type->variant_label] : null,
+            'type' => $equipment->type ? ['id' => $equipment->type->id, 'slug' => $equipment->type->slug, 'name' => $equipment->type->name, 'default_period_months' => $equipment->type->default_period_months, 'variants' => $equipment->type->variants ?? [], 'variant_label' => $equipment->type->variant_label] : null,
             'category' => $equipment->type?->category ? ['slug' => $equipment->type->category->slug, 'name' => $equipment->type->category->name] : null,
             'location' => $equipment->location ? ['id' => $equipment->location->id, 'name' => $equipment->location->name] : null,
             'workplace' => $equipment->workplace ? ['id' => $equipment->workplace->id, 'company_name' => $business?->company?->name ?? $business?->name] : null,

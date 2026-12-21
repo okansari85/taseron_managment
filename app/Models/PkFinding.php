@@ -21,7 +21,7 @@ class PkFinding extends Model
 
     protected $casts = [
         'due_date' => 'date:Y-m-d', 'recheck_date' => 'date:Y-m-d', 'last_seen_date' => 'date:Y-m-d',
-        'close_suggested_date' => 'date:Y-m-d', 'closed_at' => 'datetime',
+        'close_suggested_date' => 'date:Y-m-d', 'closed_at' => 'datetime', 'parts' => 'array',
     ];
 
     protected static function booted(): void
